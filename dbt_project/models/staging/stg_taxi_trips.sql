@@ -7,12 +7,14 @@ with source as (
 renamed as (
 
     select
-        -- surrogate key
+        -- surrogate key (includes DOLocationID + fare for better uniqueness)
         {{ dbt_utils.generate_surrogate_key([
             'VendorID',
             'tpep_pickup_datetime',
             'tpep_dropoff_datetime',
-            'PULocationID'
+            'PULocationID',
+            'DOLocationID',
+            'fare_amount'
         ]) }} as trip_id,
 
         -- identifiers
@@ -36,7 +38,14 @@ renamed as (
         cast(mta_tax as double)         as mta_tax,
         cast(tip_amount as double)      as tip_amount,
         cast(tolls_amount as double)    as tolls_amount,
-        cast(total_amount as double)    as total_amount
+        cast(total_amount as double)    as total_amount,
+
+        -- dedup: keep first row per surrogate key
+        row_number() over (
+            partition by VendorID, tpep_pickup_datetime, tpep_dropoff_datetime,
+                         PULocationID, DOLocationID, fare_amount
+            order by tpep_pickup_datetime
+        ) as _row_num
 
     from source
 
@@ -47,8 +56,10 @@ filtered as (
     select *
     from renamed
     where
+        -- deduplicate
+        _row_num = 1
         -- remove negative fares
-        fare_amount >= 0
+        and fare_amount >= 0
         -- remove impossible pickup dates
         and pickup_datetime >= cast('2020-01-01' as timestamp)
         and pickup_datetime <= current_timestamp
@@ -60,4 +71,21 @@ filtered as (
 
 )
 
-select * from filtered
+select
+    trip_id,
+    vendor_id,
+    rate_code_id,
+    pickup_location_id,
+    dropoff_location_id,
+    payment_type,
+    pickup_datetime,
+    dropoff_datetime,
+    passenger_count,
+    trip_distance,
+    fare_amount,
+    extra,
+    mta_tax,
+    tip_amount,
+    tolls_amount,
+    total_amount
+from filtered

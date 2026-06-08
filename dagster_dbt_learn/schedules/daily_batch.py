@@ -2,7 +2,7 @@ from dagster import ScheduleDefinition, define_asset_job, AssetSelection
 
 batch_asset_job = define_asset_job(
     name="daily_batch_job",
-    selection=AssetSelection.groups("ingestion") | AssetSelection.keys("dbt_project_assets"),
+    selection=AssetSelection.groups("ingestion") | AssetSelection.groups("default"),
 )
 
 daily_batch_schedule = ScheduleDefinition(

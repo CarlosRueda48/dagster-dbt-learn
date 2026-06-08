@@ -5,6 +5,7 @@ sources:
     description: >
       Speed layer source — micro-batch or streaming NYC taxi trip data written
       into DuckDB by the Dagster pipeline's real-time ingestion assets.
+    schema: main
     tables:
       - name: speed_raw_trips
         description: >

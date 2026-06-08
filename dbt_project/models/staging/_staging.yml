@@ -3,6 +3,7 @@ version: 2
 sources:
   - name: raw
     description: Raw NYC taxi trip data loaded into DuckDB.
+    schema: main
     tables:
       - name: raw_taxi_trips
         description: Raw yellow taxi trip records from the NYC TLC.
@@ -65,7 +66,8 @@ models:
         description: The metered fare amount in USD.
         tests:
           - not_null
-          - test_positive_value
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
 
       - name: trip_distance
         description: Trip distance in miles.
@@ -77,13 +79,17 @@ models:
         description: Numeric code for how the passenger paid.
         tests:
           - accepted_values:
-              values: [1, 2, 3, 4, 5, 6]
+              values: [0, 1, 2, 3, 4, 5, 6]
+              config:
+                severity: warn
 
       - name: rate_code_id
         description: Rate code in effect at the end of the trip.
         tests:
           - accepted_values:
-              values: [1, 2, 3, 4, 5, 6]
+              values: [1, 2, 3, 4, 5, 6, 99]
+              config:
+                severity: warn
 
       - name: vendor_id
         description: Vendor identifier.

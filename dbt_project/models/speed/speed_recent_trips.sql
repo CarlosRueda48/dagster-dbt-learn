@@ -15,7 +15,9 @@ renamed as (
             'VendorID',
             'tpep_pickup_datetime',
             'tpep_dropoff_datetime',
-            'PULocationID'
+            'PULocationID',
+            'DOLocationID',
+            'fare_amount'
         ]) }} as trip_id,
 
         -- identifiers

@@ -39,3 +39,5 @@ great_expectations/data_docs/
 # OS
 .DS_Store
 Thumbs.db
+uv.lock
+dbt_project/.user.yml
