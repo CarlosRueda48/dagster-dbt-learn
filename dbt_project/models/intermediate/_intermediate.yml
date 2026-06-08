@@ -1,0 +1,83 @@
+version: 2
+
+models:
+  - name: int_trips_enriched
+    description: >
+      Enriched trip records joining stg_taxi_trips with stg_taxi_zones for both
+      pickup and dropoff locations. Adds borough/zone labels and derived metrics
+      (trip_duration_minutes, cost_per_mile, cost_per_minute).
+    columns:
+      - name: trip_id
+        description: Surrogate key inherited from stg_taxi_trips.
+        tests:
+          - not_null
+          - unique
+
+      - name: pickup_datetime
+        description: Timestamp when the meter was engaged.
+        tests:
+          - not_null
+
+      - name: dropoff_datetime
+        description: Timestamp when the meter was disengaged.
+        tests:
+          - not_null
+
+      - name: pickup_location_id
+        description: TLC Taxi Zone ID for pickup.
+        tests:
+          - not_null
+
+      - name: dropoff_location_id
+        description: TLC Taxi Zone ID for dropoff.
+        tests:
+          - not_null
+
+      - name: fare_amount
+        description: The metered fare amount in USD.
+        tests:
+          - not_null
+
+      - name: trip_duration_minutes
+        description: Elapsed trip duration in whole minutes.
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+
+      - name: trip_distance
+        description: Trip distance in miles.
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+
+  - name: int_hourly_metrics
+    description: >
+      Hourly aggregations of trip activity grouped by pickup hour and pickup
+      location. Useful for time-series analysis and dashboards.
+    columns:
+      - name: pickup_hour
+        description: Hour bucket (date_trunc to hour) for the pickup timestamp.
+        tests:
+          - not_null
+
+      - name: pickup_location_id
+        description: TLC Taxi Zone ID for pickup.
+        tests:
+          - not_null
+
+      - name: trip_count
+        description: Number of trips that started in this hour and location.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+
+      - name: avg_fare
+        description: Average fare amount for the hour/location bucket.
+        tests:
+          - not_null
+
+      - name: total_revenue
+        description: Sum of total_amount for the hour/location bucket.
+        tests:
+          - not_null

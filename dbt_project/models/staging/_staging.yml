@@ -1,0 +1,125 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Raw NYC taxi trip data loaded into DuckDB.
+    tables:
+      - name: raw_taxi_trips
+        description: Raw yellow taxi trip records from the NYC TLC.
+        columns:
+          - name: VendorID
+            description: Provider that provided the record.
+          - name: tpep_pickup_datetime
+            description: Date and time the meter was engaged.
+          - name: tpep_dropoff_datetime
+            description: Date and time the meter was disengaged.
+          - name: passenger_count
+            description: Number of passengers in the vehicle.
+          - name: trip_distance
+            description: Elapsed trip distance in miles reported by the taximeter.
+          - name: RatecodeID
+            description: Final rate code in effect at the end of the trip.
+          - name: PULocationID
+            description: TLC Taxi Zone where the meter was engaged.
+          - name: DOLocationID
+            description: TLC Taxi Zone where the meter was disengaged.
+          - name: payment_type
+            description: Numeric code signifying how the passenger paid for the trip.
+          - name: fare_amount
+            description: The time-and-distance fare calculated by the meter.
+          - name: extra
+            description: Miscellaneous extras and surcharges.
+          - name: mta_tax
+            description: MTA tax automatically triggered based on the metered rate in use.
+          - name: tip_amount
+            description: Tip amount — automatically populated for credit card tips.
+          - name: tolls_amount
+            description: Total amount of all tolls paid in trip.
+          - name: total_amount
+            description: The total amount charged to passengers.
+
+models:
+  - name: stg_taxi_trips
+    description: >
+      Cleaned and renamed NYC yellow taxi trips sourced from raw_taxi_trips.
+      Invalid records (negative fares, impossible dates) are filtered out.
+      A surrogate key is generated from vendor, pickup/dropoff times, and pickup location.
+    columns:
+      - name: trip_id
+        description: Surrogate key generated from vendor_id, pickup_datetime, dropoff_datetime, pickup_location_id.
+        tests:
+          - not_null
+          - unique
+
+      - name: pickup_datetime
+        description: Timestamp when the meter was engaged.
+        tests:
+          - not_null
+
+      - name: dropoff_datetime
+        description: Timestamp when the meter was disengaged.
+        tests:
+          - not_null
+
+      - name: fare_amount
+        description: The metered fare amount in USD.
+        tests:
+          - not_null
+          - test_positive_value
+
+      - name: trip_distance
+        description: Trip distance in miles.
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+
+      - name: payment_type
+        description: Numeric code for how the passenger paid.
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6]
+
+      - name: rate_code_id
+        description: Rate code in effect at the end of the trip.
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6]
+
+      - name: vendor_id
+        description: Vendor identifier.
+        tests:
+          - not_null
+
+      - name: pickup_location_id
+        description: TLC Taxi Zone ID for pickup.
+        tests:
+          - not_null
+
+      - name: dropoff_location_id
+        description: TLC Taxi Zone ID for dropoff.
+        tests:
+          - not_null
+
+  - name: stg_taxi_zones
+    description: Taxi zone lookup table sourced from the taxi_zones seed.
+    columns:
+      - name: location_id
+        description: Unique TLC Taxi Zone ID.
+        tests:
+          - not_null
+          - unique
+
+      - name: borough
+        description: NYC borough name.
+        tests:
+          - not_null
+
+      - name: zone
+        description: Taxi zone name within the borough.
+        tests:
+          - not_null
+
+      - name: service_zone
+        description: Service zone classification (Yellow Zone, Boro Zone, Airports, EWR).
+        tests:
+          - not_null

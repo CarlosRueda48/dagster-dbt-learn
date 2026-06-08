@@ -1,0 +1,70 @@
+version: 2
+
+sources:
+  - name: speed
+    description: >
+      Speed layer source — micro-batch or streaming NYC taxi trip data written
+      into DuckDB by the Dagster pipeline's real-time ingestion assets.
+    tables:
+      - name: speed_raw_trips
+        description: >
+          Raw, near-real-time taxi trip records. Has the same column schema as
+          raw_taxi_trips but is refreshed continuously (e.g., every few minutes).
+        columns:
+          - name: VendorID
+            description: Provider that provided the record.
+          - name: tpep_pickup_datetime
+            description: Date and time the meter was engaged.
+          - name: tpep_dropoff_datetime
+            description: Date and time the meter was disengaged.
+          - name: PULocationID
+            description: TLC Taxi Zone where the meter was engaged.
+          - name: DOLocationID
+            description: TLC Taxi Zone where the meter was disengaged.
+          - name: fare_amount
+            description: The time-and-distance fare calculated by the meter.
+          - name: total_amount
+            description: The total amount charged to passengers.
+
+models:
+  - name: speed_recent_trips
+    description: >
+      Light-touch transformation of speed_raw_trips. Applies the same column
+      renames as stg_taxi_trips and filters to only the last 24 hours. Intended
+      to feed the lambda merged view for near-real-time reporting.
+    columns:
+      - name: trip_id
+        description: Surrogate key matching the same logic as stg_taxi_trips.
+        tests:
+          - not_null
+          - unique
+
+      - name: pickup_datetime
+        description: Timestamp when the meter was engaged.
+        tests:
+          - not_null
+
+      - name: dropoff_datetime
+        description: Timestamp when the meter was disengaged.
+        tests:
+          - not_null
+
+      - name: pickup_location_id
+        description: TLC Taxi Zone ID for pickup.
+        tests:
+          - not_null
+
+      - name: dropoff_location_id
+        description: TLC Taxi Zone ID for dropoff.
+        tests:
+          - not_null
+
+      - name: fare_amount
+        description: Fare amount in USD (must be non-negative after filtering).
+        tests:
+          - not_null
+
+      - name: total_amount
+        description: Total amount charged including all fees.
+        tests:
+          - not_null

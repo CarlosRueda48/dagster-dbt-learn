@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: mart_daily_summary
+    description: >
+      Daily KPI summary aggregated from int_trips_enriched. Configured as an
+      incremental model using delete+insert on pickup_date. Provides one row per
+      calendar day covering trip volume, revenue, tip, distance, and duration.
+    columns:
+      - name: pickup_date
+        description: Calendar date of the pickup (date_trunc to day).
+        tests:
+          - not_null
+          - unique
+
+      - name: total_trips
+        description: Total number of trips on this date.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+
+      - name: total_revenue
+        description: Sum of total_amount across all trips on this date.
+        tests:
+          - not_null
+
+      - name: avg_fare
+        description: Average fare_amount for the day.
+        tests:
+          - not_null
+
+      - name: avg_tip_percentage
+        description: Average of tip_amount / fare_amount for the day.
+
+      - name: avg_trip_distance
+        description: Average trip distance in miles for the day.
+
+      - name: avg_trip_duration_minutes
+        description: Average trip duration in minutes for the day.
+
+  - name: mart_zone_performance
+    description: >
+      Zone-level analytics aggregated from int_trips_enriched. One row per
+      pickup_location_id. Covers volume, revenue, distance, duration, and
+      efficiency metrics per taxi zone.
+    columns:
+      - name: pickup_location_id
+        description: TLC Taxi Zone ID.
+        tests:
+          - not_null
+          - unique
+
+      - name: pickup_borough
+        description: NYC borough for this pickup zone.
+
+      - name: pickup_zone
+        description: Taxi zone name.
+
+      - name: total_trips
+        description: Total trips originating from this zone.
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+
+      - name: total_revenue
+        description: Total revenue from trips originating in this zone.
+        tests:
+          - not_null
+
+      - name: avg_fare
+        description: Average fare for trips from this zone.
+        tests:
+          - not_null
+
+  - name: mart_lambda_merged_view
+    description: >
+      Lambda architecture unified view. Combines the batch layer
+      (mart_daily_summary) with the speed layer (speed_recent_trips aggregated
+      by day). Speed layer rows are only included for dates more recent than the
+      latest date in the batch layer, preventing double-counting.
+    columns:
+      - name: pickup_date
+        description: Calendar date of the pickup.
+        tests:
+          - not_null
+
+      - name: total_trips
+        description: Total trips for the date (from batch or speed layer).
+        tests:
+          - not_null
+
+      - name: total_revenue
+        description: Total revenue for the date.
+        tests:
+          - not_null
+
+      - name: data_layer
+        description: Indicates whether the row came from the 'batch' or 'speed' layer.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['batch', 'speed']

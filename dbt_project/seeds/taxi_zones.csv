@@ -1,0 +1,21 @@
+LocationID,Borough,Zone,service_zone
+1,EWR,Newark Airport,EWR
+4,Bronx,Allerton/Pelham Gardens,Boro Zone
+12,Manhattan,Battery Park,Yellow Zone
+13,Manhattan,Battery Park City,Yellow Zone
+24,Manhattan,Bloomingdale,Yellow Zone
+41,Manhattan,Central Park,Yellow Zone
+42,Manhattan,Central Harlem,Yellow Zone
+43,Manhattan,Central Harlem North,Yellow Zone
+45,Bronx,City Island,Boro Zone
+61,Brooklyn,Crown Heights North,Boro Zone
+62,Brooklyn,Crown Heights South,Boro Zone
+74,Manhattan,East Harlem North,Yellow Zone
+75,Manhattan,East Harlem South,Yellow Zone
+79,Manhattan,East Village,Yellow Zone
+80,Manhattan,Ellis Island/Liberty Island,Yellow Zone
+82,Staten Island,Eltingville/Annadale/Prince's Bay,Boro Zone
+87,Queens,Far Rockaway,Boro Zone
+88,Brooklyn,Flatbush/Ditmas Park,Boro Zone
+132,Queens,JFK Airport,Airports
+138,Queens,LaGuardia Airport,Airports

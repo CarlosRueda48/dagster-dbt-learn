@@ -1,0 +1,7 @@
+dagster_dbt_learn:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: '../data/dagster_dbt_learn.duckdb'
+      threads: 4
