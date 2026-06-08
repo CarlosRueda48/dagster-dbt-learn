@@ -32,22 +32,8 @@ services:
     container_name: kafka-init
     depends_on:
       - kafka
-    entrypoint: ["/bin/sh", "-c"]
-    command: >
-      "
-      echo 'Waiting for Kafka to be ready...'
-      until kafka-topics --bootstrap-server kafka:29092 --list > /dev/null 2>&1; do
-        sleep 2
-      done
-      echo 'Kafka is ready. Creating topics...'
-      kafka-topics --bootstrap-server kafka:29092 \
-        --create \
-        --if-not-exists \
-        --topic taxi-rides \
-        --partitions 3 \
-        --replication-factor 1
-      echo 'Topic taxi-rides created successfully.'
-      "
+    entrypoint: /bin/bash
+    command: -c "echo 'Waiting for Kafka to be ready...' && while ! kafka-topics --bootstrap-server kafka:29092 --list > /dev/null 2>&1; do sleep 2; done && echo 'Kafka is ready. Creating topics...' && kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic taxi-rides --partitions 3 --replication-factor 1 && echo 'Topic taxi-rides created successfully.'"
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
