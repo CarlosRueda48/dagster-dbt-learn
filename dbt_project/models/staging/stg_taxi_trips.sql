@@ -1,6 +1,19 @@
+{{
+    config(
+        materialized='incremental',
+        incremental_strategy='delete+insert',
+        unique_key='trip_id',
+        tags=['daily'],
+    )
+}}
+
 with source as (
 
     select * from {{ source('raw', 'raw_taxi_trips') }}
+
+    -- Restrict to the day being processed (Dagster passes min_date/max_date);
+    -- falls back to all rows for a full refresh.
+    where {{ daily_partition_filter('tpep_pickup_datetime') }}
 
 ),
 

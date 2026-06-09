@@ -1,6 +1,17 @@
+{{
+    config(
+        materialized='incremental',
+        incremental_strategy='delete+insert',
+        unique_key=['pickup_hour', 'pickup_location_id'],
+        tags=['daily'],
+    )
+}}
+
 with trips as (
 
     select * from {{ ref('int_trips_enriched') }}
+
+    where {{ daily_partition_filter('pickup_datetime') }}
 
 ),
 

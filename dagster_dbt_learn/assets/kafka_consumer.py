@@ -1,5 +1,4 @@
 import json
-import duckdb
 
 from dagster import (
     asset,
@@ -7,9 +6,9 @@ from dagster import (
     MaterializeResult,
     MetadataValue,
 )
+from dagster_duckdb import DuckDBResource
 
 from ..constants import (
-    DUCKDB_PATH,
     KAFKA_BOOTSTRAP_SERVERS,
     KAFKA_TOPIC,
     KAFKA_CONSUMER_GROUP,
@@ -73,7 +72,9 @@ def _extract_row(record: dict) -> tuple:
     group_name="speed_layer",
     kinds={"python", "kafka", "duckdb"},
 )
-def speed_raw_trips(context: AssetExecutionContext) -> MaterializeResult:
+def speed_raw_trips(
+    context: AssetExecutionContext, duckdb: DuckDBResource
+) -> MaterializeResult:
     records = []
 
     try:
@@ -130,13 +131,10 @@ def speed_raw_trips(context: AssetExecutionContext) -> MaterializeResult:
         consumer.close()
 
     if records:
-        con = duckdb.connect(DUCKDB_PATH)
-        try:
+        with duckdb.get_connection() as con:
             con.execute(_CREATE_SPEED_TABLE)
             con.executemany(_INSERT_SPEED, [_extract_row(r) for r in records])
             context.log.info(f"Inserted {len(records)} records into speed_raw_trips.")
-        finally:
-            con.close()
     else:
         context.log.info("No records consumed from Kafka.")
 
