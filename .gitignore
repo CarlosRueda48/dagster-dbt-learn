@@ -27,6 +27,7 @@ dbt_project/logs/
 .dagster/
 storage/
 history/
+.tmp_dagster_home_*/
 
 # Great Expectations
 great_expectations/uncommitted/
