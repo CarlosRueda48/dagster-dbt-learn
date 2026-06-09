@@ -1,6 +1,21 @@
+{{
+    config(
+        materialized='incremental',
+        incremental_strategy='delete+insert',
+        unique_key=['pickup_location_id', 'pickup_date'],
+        tags=['daily'],
+    )
+}}
+
+-- Daily zone performance: grain is (pickup_location_id, pickup_date). This is the
+-- daily-partitionable form of zone analytics -- roll up across pickup_date to get
+-- lifetime-per-zone numbers when needed.
+
 with trips as (
 
     select * from {{ ref('int_trips_enriched') }}
+
+    where {{ daily_partition_filter('pickup_datetime') }}
 
 ),
 
@@ -8,6 +23,7 @@ zone_stats as (
 
     select
         pickup_location_id,
+        cast(date_trunc('day', pickup_datetime) as date) as pickup_date,
         pickup_borough,
         pickup_zone,
         pickup_service_zone,
@@ -48,6 +64,7 @@ zone_stats as (
     where pickup_location_id is not null
     group by
         pickup_location_id,
+        cast(date_trunc('day', pickup_datetime) as date),
         pickup_borough,
         pickup_zone,
         pickup_service_zone

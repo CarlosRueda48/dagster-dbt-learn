@@ -1,8 +1,9 @@
 {{
     config(
         materialized='incremental',
+        incremental_strategy='delete+insert',
         unique_key='pickup_date',
-        incremental_strategy='delete+insert'
+        tags=['daily'],
     )
 }}
 
@@ -10,12 +11,8 @@ with trips as (
 
     select * from {{ ref('int_trips_enriched') }}
 
-    {% if is_incremental() %}
-    -- On incremental runs, only process new or updated dates
-    where date_trunc('day', pickup_datetime) > (
-        select max(pickup_date) from {{ this }}
-    )
-    {% endif %}
+    -- Process only the partition's day; delete+insert on pickup_date replaces it.
+    where {{ daily_partition_filter('pickup_datetime') }}
 
 ),
 

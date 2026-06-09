@@ -1,6 +1,17 @@
+{{
+    config(
+        materialized='incremental',
+        incremental_strategy='delete+insert',
+        unique_key='trip_id',
+        tags=['daily'],
+    )
+}}
+
 with trips as (
 
     select * from {{ ref('stg_taxi_trips') }}
+
+    where {{ daily_partition_filter('pickup_datetime') }}
 
 ),
 

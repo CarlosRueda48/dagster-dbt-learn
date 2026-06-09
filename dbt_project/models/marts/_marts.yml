@@ -41,15 +41,25 @@ models:
 
   - name: mart_zone_performance
     description: >
-      Zone-level analytics aggregated from int_trips_enriched. One row per
-      pickup_location_id. Covers volume, revenue, distance, duration, and
-      efficiency metrics per taxi zone.
+      Daily zone-level analytics aggregated from int_trips_enriched. Grain is one
+      row per (pickup_location_id, pickup_date) -- the daily-partitionable form of
+      zone analytics. Roll up across pickup_date for lifetime-per-zone numbers.
+      Covers volume, revenue, distance, duration, and efficiency metrics per zone.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - pickup_location_id
+            - pickup_date
     columns:
       - name: pickup_location_id
         description: TLC Taxi Zone ID.
         tests:
           - not_null
-          - unique
+
+      - name: pickup_date
+        description: Calendar date of the pickups aggregated in this row.
+        tests:
+          - not_null
 
       - name: pickup_borough
         description: NYC borough for this pickup zone.
